@@ -1,0 +1,69 @@
+    Sub CompareXLSXWithTextFile()
+    Dim путьКФайлуXLSX As String
+    Dim путьКТекстовомуФайлу As String
+    Dim wb As Workbook
+    Dim ws As Worksheet
+    Dim текстовыйФайл As String
+    Dim текстовыеСлова() As String
+    Dim i As Long
+    Dim j As Long
+    Dim последняяСтрока As Long
+    Dim перваяСтрока As Long
+    
+ ' Путь к файлам
+    путьКФайлуXLSX = "C:\Users\Коля\Desktop\Проверка.xlsx" ' Укажите путь к вашему .xlsx файлу
+    путьКТекстовомуФайлу = "C:\Users\Коля\Desktop\Words.txt" ' Укажите путь к вашему .txt файлу
+    
+    ' Открытие XLSX файла
+    Set wb = Workbooks.Open(Filename:=путьКФайлуXLSX, Local:=True)
+    Set ws = wb.Sheets(1)
+    
+    ' Чтение текстового файла
+    текстовыйФайл = ReadTextFile(путьКТекстовомуФайлу, "UTF-8")
+    текстовыеСлова = Split(текстовыйФайл, vbCrLf)
+    
+    ' Поиск совпадений в таблице
+    последняяСтрока = ws.Cells(ws.Rows.Count, "A").End(xlUp).Row
+    перваяСтрока = 1
+    For i = 1 To последняяСтрока
+        Dim совпадение As Boolean
+        совпадение = False
+        For j = 1 To ws.Cells(i, ws.Columns.Count).End(xlToLeft).Column
+            Dim ячейка As Range
+            Set ячейка = ws.Cells(i, j)
+            Dim слово As Variant
+            For Each слово In текстовыеСлова
+                If InStr(1, ячейка.Value, слово, vbTextCompare) > 0 Then
+                    совпадение = True
+                    Exit For
+                End If
+            Next слово
+            If совпадение Then Exit For
+        Next j
+        
+        ' Выделение строчки с совпадением
+       If совпадение Then
+    ячейка.Interior.Color = RGB(255, 255, 0) ' Желтый цвет ячейки
+            ' Перемещение выделенных строк вверх
+            If i > перваяСтрока Then
+                ws.Rows(i).Cut
+                ws.Rows(перваяСтрока).Insert Shift:=xlDown
+                перваяСтрока = перваяСтрока + 1
+            End If
+        End If
+    Next i
+End Sub
+
+Function ReadTextFile(ByVal filePath As String, ByVal encoding As String) As String
+    Dim fileStream As Object
+    Set fileStream = CreateObject("ADODB.Stream")
+    
+    fileStream.Type = 2 ' Тип Stream - текстовый
+    fileStream.Charset = encoding
+    fileStream.Open
+    fileStream.LoadFromFile filePath
+    ReadTextFile = fileStream.ReadText(-1) ' Чтение всего файла
+    
+    fileStream.Close
+    Set fileStream = Nothing
+End Function
